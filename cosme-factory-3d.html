@@ -1,0 +1,221 @@
+﻿<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cosme Factory 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#194845;background:linear-gradient(155deg,#ddf8ef,#f5faf8 55%,#ffedf3);min-height:100vh;font:600 16px system-ui,sans-serif}
+main{width:min(1040px,94%);margin:auto;padding:22px 0}header,.row,.stats,nav,#actions,.order{display:flex;align-items:center;gap:12px}header,.row{justify-content:space-between}h1,h2,p{margin:0}h1{font:900 clamp(20px,3vw,32px) Arial;letter-spacing:-1px}h1 span{color:#cf527a}small{font-size:12px;letter-spacing:2px;color:#42756d}
+.stats,.order,section{background:#fffffff2;border-radius:20px;box-shadow:0 6px 20px #234c4420}.stats{padding:10px 16px;font-size:14px}.stats b{font-size:21px}.bad{color:#ba385d}.good{color:#007967}
+.order{margin:16px 0 10px;padding:12px 18px;justify-content:space-around}.order strong{color:#087968}.order div{display:flex;align-items:center;gap:8px}
+i{display:inline-block;width:24px;height:23px;border:1px solid #0002;border-radius:6px;background:linear-gradient(100deg,#eee,#fff,#dedede)}.c1{background:linear-gradient(105deg,#8296aa,#f0f6fc,#8699ae)}.c2{background:repeating-linear-gradient(82deg,#cf8951 0,#edb780 5px,#bb7343 7px)}
+#scene{border-radius:24px;overflow:hidden;height:clamp(290px,47vh,490px);background:#ccf1ea;position:relative}canvas{display:block}nav{position:absolute;top:12px;width:100%;justify-content:center;pointer-events:none}nav span{background:#ffffffdb;padding:7px 17px;border-radius:24px;font-size:14px}.active{background:#11695f;color:white}
+section{padding:20px 25px;margin-top:12px;display:grid;grid-template-columns:32% 1fr;align-items:center;gap:28px}h2{font-size:21px}p{font-size:14px;margin:5px 0 12px}output{font:bold 42px Arial;font-variant-numeric:tabular-nums}
+.track{position:relative;background:#eef0ee;height:18px;border-radius:10px;margin:10px 0 6px;overflow:hidden}#bar{background:#fd88ab;height:100%;width:0}.track:after{content:"";position:absolute;inset:0 auto 0 81.25%;width:4.1667%;background:#28b89f88;border-inline:2px solid #007966;box-sizing:border-box}
+button{touch-action:manipulation;cursor:pointer;flex:1;min-height:56px;border:0;border-radius:15px;background:#09796b;color:white;font:700 18px system-ui;box-shadow:0 4px #05594f;display:flex;align-items:center;justify-content:center;gap:7px}button:active{transform:translateY(2px)}button:disabled{background:#688b86;cursor:default;box-shadow:none}.stop{background:#ce3861;box-shadow:0 4px #9e284a}.choice{background:#edf8f5;color:#194845;box-shadow:0 3px #aacfc7;border:1px solid #cae8de}
+footer{text-align:center;color:#52766e;font-size:12px;margin:15px 0}
+@media(max-width:700px){main{padding:12px 0}header{flex-wrap:wrap;gap:8px}.stats{width:100%;justify-content:space-between;padding:5px 14px}.order{margin:9px 0;font-size:14px;padding:10px 4px;gap:3px}.order div{gap:4px}.order strong{font-size:12px}#scene{height:clamp(215px,65vw,360px)}nav{gap:5px;top:8px}nav span{font-size:12px;padding:5px 11px}section{grid-template-columns:1fr;gap:10px;padding:12px 14px 16px}output{font-size:32px}.track{margin:5px 0;height:14px}h2{font-size:18px}#actions{gap:6px}.choice{flex-direction:column;font-size:14px;gap:2px;padding:6px 1px}p{margin:3px 0 9px}small{letter-spacing:1px}}
+</style>
+<main>
+<header><div><small>✿　MINT BLOOM　 /　LINE 01</small><h1>Cosme Factory <span>3D</span></h1></div>
+<div class="stats"><span><b id="num">1</b> / 5 本目</span><span class="good">合格　<b id="ok">0</b></span><span class="bad">不合格　<b id="ng">0</b></span></div></header>
+<div class="order"><strong>製造指示</strong><div>100 mL</div><div>キャップ <i id="sample"></i><b id="target"></b></div></div>
+<div id="scene"><nav><span>01　充填</span><span>02　キャップ</span><span>03　検査</span></nav></div>
+<section>
+<div><div class="row"><span>充填量</span><div><output id="ml">0</output> mL</div></div><div class="track"><div id="bar"></div></div><div class="row"><small>0</small><small>合格 98〜102 mL</small><small>120</small></div></div>
+<div><div aria-live="polite"><h2 id="title">充填の準備中</h2><p id="hint">3D画面を読み込んでいます。</p></div><div id="actions"></div></div>
+</section>
+<footer>Mint Bloom は架空の会社です。設備配置・製造指示・数値はゲーム用の設定です。</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" onerror="document.getElementById('hint').textContent='Three.jsを取得できません。接続を確認して再読み込みしてください。'"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), T=window.THREE;
+const scene=new T.Scene(),camera=new T.OrthographicCamera(-9,9,5,-5,.1,100);
+let renderer;
+try{renderer=new T.WebGLRenderer({antialias:true})}catch(e){$('hint').textContent='WebGLを有効にして再読み込みしてください。';throw e}
+const view=$('scene');
+view.append(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+scene.background=new T.Color(0xc8eae5);
+camera.position.set(4,12,32);camera.lookAt(0,2.34,0);
+function resize(){
+ const w=view.clientWidth,h=view.clientHeight,s=Math.max(9.8,16.6*h/w)/2;
+ Object.assign(camera,{left:-s*w/h,right:s*w/h,top:s,bottom:-s});
+ camera.updateProjectionMatrix();renderer.setSize(w,h);
+}
+new ResizeObserver(resize).observe(view);resize();
+scene.add(new T.HemisphereLight(0xfffaf7,0xd5f4ff,1.85));
+const sun=new T.DirectionalLight(0xfff4e6,2.15);
+sun.position.set(-6,12,7);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:10,bottom:-10});
+sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;scene.add(sun);
+const white=0xfffafa,mint=0x55d3b9,dark=0x226765,pink=0xff93b5,steel=0x9bbbc5;
+function mesh(g,c,x,y,z,parent=scene){
+ const m=new T.Mesh(g,c.isMaterial?c:new T.MeshStandardMaterial({color:c,roughness:.42}));
+ m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;
+}
+const box=(w,h,d,...args)=>mesh(new T.BoxGeometry(w,h,d),...args);
+const cyl=(r,h,...args)=>mesh(new T.CylinderGeometry(r,r,h,48),...args);
+function ring(r,t,...args){const m=mesh(new T.TorusGeometry(r,t,8,48),...args);m.rotation.x=Math.PI/2;return m}
+function pipe(x,y,z,len,r,c){const m=cyl(r,len,c,x,y,z);m.rotation.z=Math.PI/2;return m}
+box(55,.2,36,0xcdece7,0,-.1,0);
+for(let j=-12;j<=12;j++){box(.018,.01,30,white,j*2,0,0);box(52,.01,.018,white,0,0,j*2)}
+box(52,13,.2,0xb2e5db,0,6,-6);
+for(let j=-6;j<=6;j++){
+ box(3.65,4,.2,white,j*4,4.6,-5.8);
+ box(3.37,3.7,.22,new T.MeshBasicMaterial({color:0xe5faff}),j*4,4.6,-5.78);
+ box(.09,3.8,.25,white,j*4,4.6,-5.72);
+}
+for(const y of [1.35,1.95])pipe(0,y,-5.15,46,.16,white);
+for(const x of [-9,9]){
+ cyl(1,3,white,x,1.5,-3);cyl(1.03,.45,mint,x,2.1,-3);cyl(.85,.25,steel,x,3.1,-3);
+}
+for(const x of [-6,-2,2,6]){
+ box(.54,.9,2,white,x,.45,0);box(.72,.18,2.2,dark,x,.1,0);
+}
+box(14.7,.46,2.42,mint,0,.87,0);box(14.6,.18,2.12,dark,0,1.14,0);
+for(let j=-20;j<=20;j++)cyl(.168,2,0xadd2d3,j*.35,1.18,0).rotation.x=Math.PI/2;
+for(const z of [-1.11,1.11])box(14.7,.15,.19,white,0,1.25,z);
+for(let j=-7;j<=7;j++)cyl(.077,.06,white,j,.88,1.22).rotation.x=Math.PI/2;
+for(const x of [-4.8,0,4.8]){
+ box(2.6,1.65,1.1,white,x,.83,-1.9);
+ box(1.12,2.85,.78,mint,x,2.76,-1.92);
+ box(.82,2.36,.1,white,x,2.76,-1.5);
+ box(2.5,.1,2.05,x===0?0xffcedc:0xebfffa,x,1.36,0);
+ for(const dx of [-.6,.6])box(.38,.09,.08,white,x+dx,.86,1.22).rotation.z=-.4;
+}
+const start=-4.8,end=4.8;
+box(1.55,.38,2.9,white,start,4.49,-.88);
+cyl(.78,1.05,pink,start,4.95,-.45);
+for(const y of [4.52,5.49])cyl(.84,.17,white,start,y,-.45);
+cyl(.36,.44,dark,start,4.12,0);cyl(.145,.54,steel,start,3.74,0);
+const stream=cyl(.066,1,0xff508b,start,3,0);stream.visible=false;
+box(2.4,.72,2.92,white,0,5.14,-.85);
+box(2.44,.18,2.96,pink,0,5,-.85);
+cyl(.64,.3,dark,0,4.67,0);
+const piston=cyl(.22,1,steel,0,4,0);
+const chuck=cyl(.51,.21,mint,0,4,0);
+for(const x of [3.55,6.05]){
+ box(.36,2.65,1.1,white,x,2.69,-.31);
+ box(.19,2,.1,mint,x,2.7,.25);
+}
+box(3.06,.58,1.6,mint,end,4.21,-.4);
+const lamp=box(1.95,.25,.12,white,end,4.2,.43);
+const scan=box(2.18,.055,1.64,new T.MeshBasicMaterial({color:0x11ffce}),end,3,0);
+scan.visible=false;
+const bottle=new T.Group();scene.add(bottle);
+const glass=new T.MeshPhongMaterial({color:0xd5ffff,transparent:true,opacity:.25,depthWrite:false,shininess:95});
+cyl(.64,1.53,glass,0,.81,0,bottle).castShadow=false;
+mesh(new T.CylinderGeometry(.335,.64,.22,48),glass,0,1.68,0,bottle).castShadow=false;
+cyl(.32,.19,glass,0,1.87,0,bottle).castShadow=false;
+for(const [r,y] of [[.61,.07],[.63,1.55],[.32,1.95]])ring(r,.035,white,0,y,0,bottle);
+box(.055,1.24,.04,white,-.38,.86,.52,bottle);
+for(let j=0;j<6;j++)box(j%2?.12:.2,.025,.04,white,.24,.31+j*.213,.6,bottle);
+const liquid=cyl(.595,1,0xff669a,0,0,0,bottle);
+const cap=cyl(.398,.47,white,0,0,0,bottle);
+const wood=document.createElement('canvas');wood.width=256;wood.height=64;
+const ctx=wood.getContext('2d');
+ctx.fillStyle='#e0a46d';ctx.fillRect(0,0,256,64);
+for(let j=0;j<90;j++){ctx.strokeStyle=j%2?'#ac673988':'#ffe4a977';ctx.beginPath();ctx.moveTo(j*3,0);ctx.quadraticCurveTo(j*3+6*Math.sin(j),29,j*3+2,64);ctx.stroke()}
+const grain=new T.CanvasTexture(wood);grain.colorSpace=T.SRGBColorSpace;
+const finishes=[new T.MeshStandardMaterial({color:white}),new T.MeshStandardMaterial({color:0x99abc2,metalness:.42,roughness:.24}),new T.MeshStandardMaterial({map:grain})];
+const names=['白','シルバー','木目'];
+let state,orders,index,passed,selected,amount,since;
+function show(next,step,title,hint,buttons=[]){
+ state=next;since=performance.now();
+ document.querySelectorAll('nav span').forEach((el,i)=>el.classList.toggle('active',step===i));
+ $('title').textContent=title;$('hint').textContent=hint;
+ $('actions').replaceChildren(...buttons.map(([label,fn,style],i)=>{
+  const b=document.createElement('button');b.textContent=label;b.className=style||'';
+  if(style==='choice'){const icon=document.createElement('i');icon.className='c'+i;b.prepend(icon)}
+  b.disabled=!fn;
+  b.onclick=event=>{if(event.detail>1)return;if(state===next && b.isConnected && fn)fn()};
+  return b;
+ }));
+}
+function volume(v){
+ amount=v;$('ml').textContent=v;$('bar').style.width=v/120*100+'%';
+ liquid.visible=v>0;liquid.scale.y=Math.max(.001,v*.012);liquid.position.y=.09+v*.006;
+}
+function place(x){bottle.position.set(x,1.42,0)}
+function press(y){
+ chuck.position.y=y;piston.position.y=(4.6+y)/2;piston.scale.y=4.6-y;
+}
+function prepare(){
+ selected=-1;volume(0);place(start);cap.visible=false;press(4.34);
+ lamp.material.color.set(white);
+ $('num').textContent=index+1;$('target').textContent=names[orders[index]];$('sample').className='c'+orders[index];
+ show('ready',0,'100 mLを目指そう','液面を見ながら、タイミングよくストップ！',[['充填開始',()=>{
+  show('fill',0,'充填中','98〜102 mLで止めよう。',[['ストップ',stopFill,'stop']]);
+  stream.visible=true;
+ }]]);
+}
+function restart(){
+ index=passed=0;$('ok').textContent=$('ng').textContent=0;
+ orders=[0,1,2,0,1];
+ for(let i=4;i>0;i--){const j=Math.floor(Math.random()*(i+1));[orders[i],orders[j]]=[orders[j],orders[i]]}
+ prepare();
+}
+function measure(now){return Math.min(120,Math.max(0,Math.floor((now-since)/40)))}
+function stopFill(){
+ if(state!=='fill')return;
+ volume(measure(performance.now()));stream.visible=false;
+ show('toCap',1,'キャップ工程へ移動中',amount+' mL で充填終了',[['搬送中…']]);
+}
+function choose(){
+ show('choose',1,'キャップを選ぼう','製造指示は「'+names[orders[index]]+'」です。',names.map((name,i)=>[name,()=>{
+  selected=i;cap.material=finishes[i];cap.visible=true;cap.position.y=2.58;
+  show('mount',1,'キャップを取り付け中','選択したキャップ　'+name,[['取り付け中…']]);
+ },'choice']));
+}
+function result(){
+ if(state!=='scan')return;
+ scan.visible=false;
+ const reasons=[];
+ if(amount<98||amount>102)reasons.push(amount+' mL（'+(amount<98?'不足':'過量')+'）');
+ if(selected!==orders[index])reasons.push('キャップ違い（指定 '+names[orders[index]]+'／装着 '+names[selected]+'）');
+ const pass=!reasons.length;
+ if(pass)passed++;
+ $('ok').textContent=passed;$('ng').textContent=index+1-passed;
+ lamp.material.color.set(pass?0x00df91:0xff3657);
+ const last=index===4;
+ show('result',2,(pass?'合格！':'不合格')+(last?'　最終成績 '+passed+' / 5 本合格':''),
+ pass?amount+' mL・'+names[selected]+'　両方とも指示どおりです。':reasons.join('、'),
+ [[last?'もう一度遊ぶ':'次のボトル',()=>{
+ show('exit',2,'ボトルを搬出中','次の製造指示を準備しています。',[['搬送中…']]);
+ }]]);
+}
+function ease(t){t=Math.min(1,t);return t*t*(3-2*t)}
+function frame(now){
+ const t=Math.max(0,(now-since)/1000);
+ switch(state){
+ case 'fill':
+  volume(measure(now));
+  stream.scale.y=3.47-(1.51+amount*.012);stream.position.y=3.47-stream.scale.y/2;
+  if(amount===120)stopFill();break;
+ case 'toCap':
+  place(start*(1-ease(t/.95)));if(t>=.95)choose();break;
+ case 'mount':
+  cap.position.y=2.58-.59*ease(t/.62);cap.rotation.y=t*5;
+  press(cap.position.y+1.76+.59*ease(Math.max(0,t-.65)/.36));
+  if(t>=1.02)show('toTest',2,'検査台へ移動中','装着完了',[['搬送中…']]);break;
+ case 'toTest':
+  place(end*ease(t/.95));
+  if(t>=.95)show('inspect',2,'検査の準備完了',amount+' mL　／　キャップ '+names[selected],[['検査する',()=>{
+   show('scan',2,'検査中','充填量とキャップを確認しています。',[['検査中…']]);scan.visible=true;
+  }]]);break;
+ case 'scan':
+  scan.position.y=3.82-2.32*ease(t/.75);if(t>=.8)result();break;
+ case 'exit':
+  place(end+8*ease(t/.75));if(t>=.75){if(++index===5)restart();else prepare()}break;
+ }
+ renderer.render(scene,camera);requestAnimationFrame(frame);
+}
+restart();requestAnimationFrame(frame);
+</script>
+</html>
+
+
