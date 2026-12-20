@@ -275,7 +275,7 @@ function menu() {
   current=0;answers=[];choice=null;reason=null;
   root.innerHTML=`<section class="intro"><span class="eyebrow">CHOOSE YOUR EXPERIMENT</span><h1 tabindex="-1">なんとなく好き。<br>その理由を、少しだけ。</h1><p class="sub">見比べながら、自分が惹かれる見た目を探す。<br>今日は、どの実験にする？</p><p class="course-count">${menuCourses.length}コース / ２〜５問</p></section><div class="course-grid">${menuCourses.map(item=>`<button class="course-option" data-course="${item.key}"><span class="course-visual ${item.key==='basic'?'':'shape-preview'}" aria-hidden="true">${bottle(item.pair.a)}${bottle(item.pair.b)}</span><span class="course-copy"><span class="eyebrow">${item.number}${item.isNew?' <span class="new-badge">NEW</span>':''}</span><strong>${courses[item.key].name}</strong><span>${item.desc}</span><b>${courses[item.key].questions.length}問 →</b></span></button>`).join('')}</div><section class="factory-entry"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="5" y="12" width="90" height="78" rx="12" fill="#c9d9cb"/><rect x="28" y="38" width="44" height="46" rx="8" fill="#e4a4b7" stroke="#789487"/><rect x="40" y="27" width="20" height="15" rx="3" fill="#f9f9f4"/><rect x="36" y="52" width="28" height="19" rx="2" fill="#fffdf8"/><path d="M10 88h80" stroke="#6f8b7a" stroke-width="5"/></svg><div class="entry-copy"><span class="eyebrow">NEW / GAME MODE</span><h2>Cosme Factory</h2><p>化粧品工場体験。企画から充填、キャップ、ラベル、品質検査まで。</p><button id="factory-open">工場体験を始める →</button></div></section><p class="bottom-note">登録不要 / 回答は外部に送信されません</p>`;
   root.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>startCourse(b.dataset.course));
-  root.querySelector('#factory-open').onclick=openFactory;
+ root.querySelector('#factory-open').onclick = () => { window.location.href = './cosme-factory-3d.html'; };
 }
 function render() {
   const q = questions[current], last = current === questions.length - 1;
@@ -335,55 +335,8 @@ function result() {
   };
 }
 /* Cosme Factory: isolated game state; no network or persistent data. */
-function openFactory(){
-  const concepts=[
-    {name:'桜のミスト',color:'#e4a4b7',cap:'白',label:'桜'},
-    {name:'柑橘のローション',color:'#f2c685',cap:'シルバー',label:'柑橘'},
-    {name:'石鹸の美容液',color:'#9accc3',cap:'木目',label:'石鹸'}
-  ];
-  const capColors={'白':'#f9f9f4','シルバー':'url(#metal)','木目':'url(#wood)'};
-  const stages=['企画','充填','キャップ','ラベル','検査'];
-  let step=0,concept=0,amount=0,cap=null,label=null,good=0,bad=0,timer=null,checked=false,lastChecks=[];
-  const target=100;
-  function stop(){if(timer!==null){clearInterval(timer);timer=null;}}
-  function resetBottle(){stop();step=0;amount=0;cap=null;label=null;checked=false;lastChecks=[];screen();}
-  function draw(){
-    const c=concepts[concept], level=Math.min(amount,120)*1.15;
-    return `<svg viewBox="0 0 620 300" role="img" aria-label="化粧品工場の2D製造ライン">
-    <defs><linearGradient id="metal"><stop stop-color="#8c9ba0"/><stop offset=".5" stop-color="#f4f7f8"/><stop offset="1" stop-color="#88969b"/></linearGradient><pattern id="wood" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#c5a47e"/><path d="M2 0v8M6 0v8" stroke="#ab8966" stroke-width="1"/></pattern><clipPath id="factoryBottle"><rect x="265" y="106" width="90" height="142" rx="16"/></clipPath></defs>
-    <rect width="620" height="300" fill="#e7ede7"/><path d="M0 76h620M0 150h620M0 225h620" stroke="#d4dfd5"/><rect x="18" y="16" width="584" height="40" rx="6" fill="#cfdcd0"/><text x="310" y="42" text-anchor="middle" font-size="15" fill="#385746" font-weight="bold">COSME FACTORY / ${stages[step]}</text>
-    <rect x="38" y="251" width="544" height="22" rx="5" fill="#71877b"/>${Array.from({length:16},(_,i)=>`<circle cx="${54+i*34}" cy="262" r="7" fill="#b1c0b5"/>`).join('')}<rect x="56" y="273" width="10" height="27" fill="#94a89a"/><rect x="554" y="273" width="10" height="27" fill="#94a89a"/>
-    ${step===1?`<rect x="283" y="59" width="54" height="26" rx="6" fill="#8d9f96"/><rect x="304" y="85" width="12" height="20" rx="3" fill="#83968b"/><path id="factory-stream" d="M310 105v42" stroke="${c.color}" stroke-width="7" stroke-linecap="round" visibility="${timer!==null?'visible':'hidden'}"/>`:`<rect x="60" y="88" width="145" height="50" rx="8" fill="#f5f8f3"/><text x="132" y="108" font-size="11" text-anchor="middle" fill="#71877b">製造指示</text><text x="132" y="126" font-size="13" text-anchor="middle" fill="#385746">${c.name}</text>`}
-    <rect x="293" y="91" width="34" height="25" fill="#fff" stroke="#a1b2a7"/><rect x="265" y="106" width="90" height="142" rx="16" fill="#fff" fill-opacity=".65" stroke="#8caa99" stroke-width="2"/><g clip-path="url(#factoryBottle)"><rect id="factory-liquid" x="265" y="${248-level}" width="90" height="${level}" fill="${c.color}" opacity=".9"/><rect x="274" y="112" width="8" height="126" rx="4" fill="#fff" opacity=".45"/></g>
-    <path d="M355 133h14" stroke="#608b73" stroke-width="2"/><text x="375" y="137" fill="#416653" font-size="12">100 mL</text>
-    ${cap?`<rect x="286" y="84" width="48" height="27" rx="5" fill="${capColors[cap]}" stroke="#8e9d91"/>`:''}
-    ${label?`<rect x="279" y="158" width="62" height="52" rx="3" fill="#fffdf8"/><text x="310" y="179" font-size="14" text-anchor="middle" fill="#405c4b">${label}</text><text x="310" y="196" font-size="9" text-anchor="middle" fill="#60766a">nue. / 100 mL</text>`:''}
-    <rect x="443" y="168" width="116" height="54" rx="7" fill="#324e40"/><text x="501" y="185" fill="#d0e2d4" font-size="10" text-anchor="middle">充填量</text><text id="factory-meter" x="501" y="209" fill="#fff" font-size="20" text-anchor="middle">${amount.toFixed(1)}</text></svg>`;
-  }
-  function stats(){return `<div class="factory-stats" aria-label="製造成績"><div>合格品<strong>${good}</strong></div><div>不合格品<strong>${bad}</strong></div><div>品質合格率<strong>${good+bad?Math.round(good/(good+bad)*100)+'%':'—'}</strong></div></div>`;}
-  function finishFill(){stop();step=2;screen();}
-  function inspect(){if(checked)return;lastChecks=[{ok:Math.abs(amount-target)<=2,text:'充填量 '+amount.toFixed(1)+' mL（98〜102 mL）'},{ok:cap===concepts[concept].cap,text:'キャップ：'+cap+'（指定：'+concepts[concept].cap+'）'},{ok:label===concepts[concept].label,text:'ラベル：'+label+'（指定：'+concepts[concept].label+'）'}];if(lastChecks.every(v=>v.ok))good++;else bad++;checked=true;screen();}
-  function screen(){
-    const c=concepts[concept];
-    let content='';
-    if(step===0)content=`<h2>1. コンセプトを選ぶ</h2><p>どんな気分を提案する化粧品をつくりますか？</p><div class="factory-options">${concepts.map((v,i)=>`<button data-f-concept="${i}" aria-pressed="${i===concept}">${v.name}</button>`).join('')}</div><p>指示：100 mL / キャップ：${c.cap} / ラベル：${c.label}</p><div class="factory-actions"><button class="action" id="f-next">製造スタート →</button></div>`;
-    if(step===1)content=`<h2>2. 充填量を調整する</h2><p>目標は100 mL。ゲーム内の合格範囲は98〜102 mLです。</p><div class="factory-readout" id="f-readout">${amount.toFixed(1)} mL</div><div class="factory-actions"><button class="action" id="f-fill" ${timer!==null?'disabled':''}>充填開始</button><button id="f-stop" ${timer===null?'disabled':''}>ストップ</button></div><div class="factory-actions"><button id="f-refill">空にしてやり直す</button><button class="action" id="f-next" ${timer!==null||amount===0?'disabled':''}>充填完了 →</button></div>`;
-    if(step===2||step===3){const isCap=step===2, values=isCap?Object.keys(capColors):['桜','柑橘','石鹸'], current=isCap?cap:label;content=`<h2>${step+1}. ${isCap?'キャップを取り付ける':'ラベルを貼る'}</h2><p>製造指示：${isCap?c.cap:c.label}</p><div class="factory-options">${values.map(v=>`<button data-f-option="${v}" aria-pressed="${v===current}">${v}</button>`).join('')}</div><div class="factory-actions"><button class="action" id="f-next" ${current?'':'disabled'}>次の工程へ →</button></div>`;}
-    if(step===4)content=checked?`<div class="factory-feedback ${lastChecks.every(v=>v.ok)?'':'fail'}" role="status"><h2>${lastChecks.every(v=>v.ok)?'合格！ 製造完了':'不合格 — 検査結果を確認'}</h2><ul>${lastChecks.map(v=>`<li>${v.ok?'○':'×'} ${v.text}</li>`).join('')}</ul></div><div class="factory-actions"><button class="action" id="f-new">次の製品をつくる →</button></div>`:`<h2>5. 品質検査</h2><p>充填量、キャップ、ラベルが製造指示と一致しているか確認します。</p><div class="factory-actions"><button class="action" id="f-inspect">品質検査を実施する</button></div>`;
-    root.innerHTML=`<section class="factory"><div class="factory-top"><span class="eyebrow">GAME MODE / PROTOTYPE</span><button id="f-back">← 実験室に戻る</button></div><h1 tabindex="-1">Cosme Factory</h1><p class="sub">化粧品工場体験 · 気分をかたちにする、製造のミニゲーム。</p>${stats()}<div class="factory-steps">${stages.map((s,i)=>`<span class="${i===step?'active':''}" ${i===step?'aria-current="step"':''}>${i+1}. ${s}</span>`).join('')}</div><div class="factory-stage">${draw()}</div><section class="factory-controls">${content}</section><div class="factory-actions"><button id="f-reset">ゲームをリセット</button></div><p class="factory-note">実際の製造手順・品質基準とは異なる架空のゲームです。成績は外部に送信されません。</p></section>`;
-    const bind=(id,fn)=>{const el=root.querySelector('#'+id);if(el)el.onclick=fn;};
-    bind('f-back',()=>{stop();menu();scrollToTitle();});
-    bind('f-reset',()=>{good=0;bad=0;concept=0;resetBottle();});
-    root.querySelectorAll('[data-f-concept]').forEach(b=>b.onclick=()=>{concept=Number(b.dataset.fConcept);screen();});
-    root.querySelectorAll('[data-f-option]').forEach(b=>b.onclick=()=>{if(step===2)cap=b.dataset.fOption;else label=b.dataset.fOption;screen();});
-    bind('f-next',()=>{if(step===1){finishFill();return;}step++;screen();});
-    bind('f-fill',()=>{if(timer!==null)return;timer=setInterval(()=>{amount=Math.min(120,amount+0.5);const level=amount*1.15;root.querySelector('#factory-liquid').setAttribute('y',248-level);root.querySelector('#factory-liquid').setAttribute('height',level);root.querySelector('#factory-meter').textContent=amount.toFixed(1);root.querySelector('#f-readout').textContent=amount.toFixed(1)+' mL';if(amount>=120){stop();screen();}},50);screen();});
-    bind('f-stop',()=>{stop();screen();});
-    bind('f-refill',()=>{stop();amount=0;screen();});
-    bind('f-inspect',inspect);bind('f-new',resetBottle);
-  }
-  screen();scrollToTitle();
-}
+
+  <a href="./cosme-factory-3d.html">3D工場体験を始める →</a>
 
 menu();
 
